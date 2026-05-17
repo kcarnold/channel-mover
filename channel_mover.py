@@ -1007,6 +1007,35 @@ def _get_original_link_states(channel_links: List[ChannelLink]) -> List[bool]:
     return link_states
 
 
+def serialize_scene(parser: "SceneParser") -> str:
+    """Reconstruct a .scn file from a parsed SceneParser.
+
+    Identity round-trip helper: paired with SceneParser.parse_scene_file, the
+    composition (parse, serialize) must be the identity (after the documented
+    normalization in `normalize_for_roundtrip`) on any X32-Edit-produced scene.
+    Other remap functions are not identity operations — this one is.
+    """
+    body = "\n".join(str(line) for line in parser.config_lines)
+    return parser.header + "\n" + body + "\n"
+
+
+def normalize_for_roundtrip(text: str) -> str:
+    """Collapse insignificant whitespace differences for round-trip comparison.
+
+    Kept deliberately minimal. Anything beyond what's strictly necessary to
+    make a clean X32-Edit-produced scene round-trip should be questioned —
+    if normalization has to hide a difference, the parser or serializer is
+    probably losing information.
+
+    Current rules: strip trailing whitespace on each line, drop empty trailing
+    lines, and ensure exactly one trailing newline.
+    """
+    lines = [line.rstrip() for line in text.splitlines()]
+    while lines and lines[-1] == "":
+        lines.pop()
+    return "\n".join(lines) + "\n"
+
+
 # Run doctests
 import doctest
 doctest.testmod()
